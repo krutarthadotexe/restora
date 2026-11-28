@@ -1,0 +1,187 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Table order – QR menu for restaurants</title>
+<link href="https://fonts.googleapis.com/css2?family=Yatra+One&family=Hind:wght@400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<style>
+:root{--bg:#e6f0ec;--card:#fff;--ink:#10302d;--mut:#51706b;--line:#c9dcd6;--acc:#f2b632;--onacc:#2a1d00;--red:#c8362b;--sign:#0f4c4a;--onsign:#f7f1de;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0b1c1a;--card:#13302d;--ink:#f2efe4;--mut:#9db8b2;--line:#25443f;--sign:#0a3a38;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0b1c1a;--card:#13302d;--ink:#f2efe4;--mut:#9db8b2;--line:#25443f;--sign:#0a3a38;color-scheme:dark}
+*,*::before,*::after{box-sizing:inherit}html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--ink);font:500 16px/1.45 Hind,system-ui,sans-serif;padding-bottom:96px}
+h1,h2,h3{font-family:'Yatra One',Georgia,serif;font-weight:400;margin:0}
+button{font:inherit;cursor:pointer;border:0;color:inherit}button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.wrap{max-width:560px;margin:0 auto;padding:0 16px}
+.sign{background:var(--sign);color:var(--onsign);padding:22px 16px 18px;border-bottom:6px solid var(--acc)}
+.sign .wrap{display:flex;justify-content:space-between;align-items:flex-end;gap:12px}
+.sign h1{font-size:clamp(28px,8vw,40px);line-height:1.05}.sign p{margin:6px 0 0;opacity:.8;font-size:14px}
+.tbl{background:var(--acc);color:var(--onacc);border-radius:10px;padding:6px 12px;font-weight:600;text-align:center;white-space:nowrap}
+.tbl b{display:block;font:400 26px/1 'Yatra One',serif}
+.cats{display:flex;gap:8px;overflow-x:auto;padding:14px 16px;position:sticky;top:env(safe-area-inset-top,0px);background:var(--bg);z-index:5}
+.cats button{background:var(--card);border:1px solid var(--line);border-radius:99px;padding:6px 14px;white-space:nowrap}
+.cats button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.item{display:flex;gap:12px;justify-content:space-between;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px;margin:0 0 10px}
+.item h3{font-size:18px}.dot{display:inline-block;width:12px;height:12px;border:2px solid #2f9e44;border-radius:3px;position:relative;margin-right:6px;vertical-align:-1px}
+.dot::after{content:"";position:absolute;inset:2px;background:#2f9e44;border-radius:50%}.dot.nv{border-color:var(--red)}.dot.nv::after{background:var(--red)}
+.price{color:var(--mut);margin-top:2px}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden;margin-top:6px}
+.seg button{background:transparent;padding:2px 10px;font-size:14px}.seg button[aria-pressed=true]{background:var(--sign);color:var(--onsign)}
+.add{background:var(--acc);color:var(--onacc);font-weight:600;border-radius:10px;padding:8px 18px;min-width:76px}
+.qty{display:inline-flex;align-items:center;gap:10px;background:var(--sign);color:var(--onsign);border-radius:10px;padding:4px 6px;font-weight:600}
+.qty button{width:30px;height:30px;border-radius:8px;background:rgba(255,255,255,.15);font-size:18px}
+.bar{position:fixed;left:0;right:0;bottom:0;padding:10px 16px calc(10px + env(safe-area-inset-bottom,0px));background:var(--bg);border-top:1px solid var(--line);z-index:9}
+.bar .wrap{display:flex;gap:10px;padding:0}
+.btn{display:block;text-align:center;text-decoration:none;border-radius:12px;padding:13px 16px;font-weight:600;background:var(--acc);color:var(--onacc);flex:1}
+.btn.alt{background:var(--card);color:var(--ink);border:1px solid var(--line);flex:0 0 auto}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin:16px 0}
+.row{display:flex;justify-content:space-between;gap:12px;padding:6px 0}.row.t{font-weight:600;font-size:18px;border-top:1px dashed var(--line);margin-top:6px;padding-top:10px}
+.chips{display:flex;gap:8px;flex-wrap:wrap}.chips button{border:1px solid var(--line);background:var(--bg);border-radius:99px;padding:5px 14px}.chips button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+textarea,input{width:100%;font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px;margin-top:6px}
+label{display:block;margin-top:12px;font-weight:600}.mut{color:var(--mut);font-size:14px}
+.clock{font:400 44px/1 'Yatra One',serif;color:var(--red)}
+.qrs{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}.qrc{background:#fff;color:#111;border:1px solid var(--line);border-radius:12px;padding:12px;text-align:center;break-inside:avoid}
+.qrc div{display:flex;justify-content:center}.qrc b{display:block;font:400 20px 'Yatra One',serif;margin-top:6px}.qrc small{word-break:break-all;font-size:10px}
+.hide{display:none!important}
+@media print{.noprint,.bar,.sign{display:none!important}body{background:#fff}}
+@media (prefers-reduced-motion:no-preference){.panel{animation:up .25s ease-out}@keyframes up{from{opacity:0;transform:translateY(8px)}}}
+</style></head><body>
+<div id="app"></div>
+<script>
+const MENU=[
+{id:1,n:'Paneer Makhani',p:220,h:130,c:'Curry',v:1},{id:2,n:'Dal Makhani',p:180,h:110,c:'Curry',v:1},{id:3,n:'Chicken Curry',p:260,h:150,c:'Curry',v:0},
+{id:4,n:'Butter Naan',p:40,h:0,c:'Breads',v:1},{id:5,n:'Tandoori Roti',p:20,h:0,c:'Breads',v:1},
+{id:6,n:'Veg Biryani',p:200,h:120,c:'Rice',v:1},{id:7,n:'Chicken Biryani',p:250,h:150,c:'Rice',v:0},
+{id:8,n:'Mango Lassi',p:80,h:0,c:'Drinks',v:1},{id:9,n:'Masala Chai',p:30,h:0,c:'Drinks',v:1},{id:10,n:'Gulab Jamun',p:60,h:0,c:'Dessert',v:1}];
+const CATS=['All','Curry','Breads','Rice','Drinks','Dessert'];
+const LBL={ordering:'Ordering',bill:'Wants the bill',waiter:'Waiter needed to collect',paid:'Paid'};
+const S={cat:'All',sel:{},cart:{},tip:0,split:1,note:'',view:'menu',sent:null,pay:null};
+let RAW={orders:[],events:[],closedAt:0},TAB={orders:[],paid:0,tip:0,status:'ordering',method:'',closedNow:false},DB=null,subs=[],M={o:[],e:[],c:[]},SALES=[],lk='',LASTERR='';
+const $=s=>document.querySelector(s),esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const rs=n=>'₹'+(Number(n)||0).toLocaleString('en-IN');
+function cfg(){const h=location.hash.slice(1),m=h.match(/^table-(\d+)(?:-wa-(\d+))?(?:-upi-(.+?))?(?:-name-(.+))?$/),g=h.match(/^manager-(.+)$/),raw=m&&m[4]||(g?g[1]:'Raju-Dhaba');
+ return{table:m?m[1]:'',wa:m&&m[2]||'',upi:m&&m[3]?m[3].replace(/-AT-/g,'@').replace(/-DOT-/g,'.').replace(/-US-/g,'_').replace(/-HY-/g,'-'):'',name:raw.replace(/-/g,' '),slug:raw,demo:!m,owner:h==='owner',mgr:!!g}}
+const lines=()=>Object.entries(S.cart).map(([k,q])=>{const[id,pt]=k.split('_'),m=MENU.find(x=>x.id==id);return{k,q,name:m.n+(pt==='h'?' (half)':''),amt:(pt==='h'?m.h:m.p)*q}});
+const sub=()=>lines().reduce((a,l)=>a+l.amt,0),cnt=()=>lines().reduce((a,l)=>a+l.q,0);
+const tabSub=()=>TAB.orders.reduce((a,o)=>a+o.total,0),tabTot=()=>Math.round(tabSub()*(1+TAB.tip/100));
+const key=c=>c.slug+'_'+c.table,tblId=c=>c.slug+'_T'+c.table;
+function recompute(){const ca=RAW.closedAt||0,o=RAW.orders.filter(x=>x.at>ca).sort((a,b)=>a.at-b.at),ev=RAW.events.filter(x=>x.at>ca).sort((a,b)=>a.at-b.at),pe=ev.filter(x=>x.type==='cash'||x.type==='card'),lp=pe[pe.length-1];
+ TAB.orders=o;TAB.paid=ev.filter(x=>x.type==='upi').reduce((a,x)=>a+(Number(x.amount)||0),0);TAB.status=lp?'waiter':'ordering';TAB.method=lp?lp.type:(TAB.paid?'UPI':'');TAB.closedNow=!!RAW.flashClosed&&!o.length}
+async function put(path,data){if(!DB){LASTERR='not connected: this phone has no access to the restaurant\u2019s live data';return false}
+ try{await DB.doc(path).set(data);return true}catch(e){LASTERR=e?[e.code,e.message].filter(Boolean).join(': ')||String(e):'write failed';return false}}
+function toast(m){let t=$('#toast');if(!t){t=document.createElement('div');t.id='toast';t.setAttribute('role','status');t.style.cssText='position:fixed;left:16px;right:16px;bottom:90px;max-width:520px;margin:auto;background:var(--ink);color:var(--bg);padding:12px 16px;border-radius:12px;z-index:20;text-align:center';document.body.appendChild(t)}
+ t.textContent=m;t.hidden=false;clearTimeout(t._h);t._h=setTimeout(()=>t.hidden=true,3500)}
+let AC=null,prevAl=0;function beep(){if(!AC)return;try{const o=AC.createOscillator(),g=AC.createGain();o.connect(g);g.connect(AC.destination);o.frequency.value=880;g.gain.value=.2;o.start();o.stop(AC.currentTime+.3)}catch(e){}}
+function chg(k,d){S.cart[k]=(S.cart[k]||0)+d;if(S.cart[k]<=0)delete S.cart[k];draw()}
+const dueNow=()=>Math.max(0,tabTot()-TAB.paid),share=()=>Math.min(Math.ceil(tabTot()/S.split),dueNow());
+function head(c){return `<header class="sign"><div class="wrap"><div><h1>${esc(c.name)}</h1><p>Scan, order, pay. No app needed.</p></div>${c.table?`<div class="tbl">Table<b>${esc(c.table)}</b></div>`:''}</div></header>`}
+function menuView(c){
+ const items=MENU.filter(m=>S.cat==='All'||m.c===S.cat).map(m=>{const pt=S.sel[m.id]||'f',k=m.id+'_'+pt,q=S.cart[k]||0;
+  return `<div class="item"><div><h3><span class="dot ${m.v?'':'nv'}" title="${m.v?'Veg':'Non-veg'}"></span>${m.n}</h3><div class="price">${rs(pt==='h'?m.h:m.p)}</div>
+  ${m.h?`<div class="seg" role="group" aria-label="Portion"><button data-p="${m.id}_h" aria-pressed="${pt==='h'}">Half</button><button data-p="${m.id}_f" aria-pressed="${pt==='f'}">Full</button></div>`:''}</div>
+  ${q?`<div class="qty"><button data-c="${k}_-1" aria-label="Remove one">−</button>${q}<button data-c="${k}_1" aria-label="Add one">+</button></div>`:`<button class="add" data-c="${k}_1">Add</button>`}</div>`}).join('');
+ const t=TAB.orders.length&&TAB.status!=='paid'?`<div class="panel row" style="align-items:center"><span>Table tab: <b>${rs(tabTot())}</b> · ${TAB.orders.length} ${TAB.orders.length>1?'orders':'order'}</span><button class="add" data-go="bill">Pay bill</button></div><p class="mut">Want something more? Tap Add on any dish below, then View order.</p>`:'';
+ return head(c)+`<nav class="cats" aria-label="Categories">${CATS.map(x=>`<button data-cat="${x}" aria-pressed="${S.cat===x}">${x}</button>`).join('')}</nav>
+ <main class="wrap">${c.demo?`<p class="mut">Demo menu. Restaurant owners: <a href="#owner">set up your QR codes</a>.</p>`:`<p class="mut">${DB?'Connected to the restaurant.':'Not connected to the restaurant yet.'}</p>`}${t}${items}</main>
+ <div class="bar"><div class="wrap"><button class="btn alt" data-act="waiter">Call waiter</button>
+ ${cnt()?`<button class="btn" data-go="cart">View order · ${cnt()} items · ${rs(sub())}</button>`:TAB.orders.length?`<button class="btn" data-go="bill">Pay bill · ${rs(tabTot())}</button>`:`<button class="btn" disabled style="opacity:.5">Add dishes to order</button>`}</div></div>`}
+function cartView(c){return head(c)+`<main class="wrap">${S.err?`<div class="panel" style="border:2px solid var(--red)"><b>Order not sent</b><p>${esc(S.err)}</p><p class="mut">Please call a waiter by hand.</p></div>`:''}<div class="panel"><h2>Your order</h2>${lines().map(l=>`<div class="row"><span>${l.name}</span><span class="qty"><button data-c="${l.k}_-1" aria-label="Remove one">−</button>${l.q}<button data-c="${l.k}_1" aria-label="Add one">+</button></span><span>${rs(l.amt)}</span></div>`).join('')}
+ <div class="row t"><span>This order</span><span>${rs(sub())}</span></div>
+ <label for="note">Note for the kitchen</label><textarea id="note" rows="2" placeholder="Less spicy, no onion…">${esc(S.note)}</textarea></div>
+ ${TAB.orders.length?`<p class="mut">Already on your table’s tab: ${rs(tabSub())}</p>`:''}</main>
+ <div class="bar"><div class="wrap"><button class="btn alt" data-go="menu">Back</button><button class="btn" id="send" data-act="send">Send order to kitchen</button></div></div>`}
+function sentView(c){return head(c)+`<main class="wrap"><div class="panel"><h2>Order sent</h2><p class="mut">The kitchen has your order. Estimated time:</p><div class="clock" id="clock">--:--</div></div>
+ <div class="panel row"><span>Table tab so far</span><b>${rs(tabSub())}</b></div></main>
+ <div class="bar"><div class="wrap"><button class="btn alt" data-go="menu">Order more</button><button class="btn" data-go="bill">See bill and pay</button></div></div>`}
+function billView(c){const tot=tabTot(),due=dueNow(),per=Math.ceil(tot/S.split),amt=share();let pay='';
+ if((TAB.orders.length&&due===0)||TAB.closedNow)pay=`<div class="panel"><h2>Paid. Thank you!</h2><p>${TAB.closedNow?'The restaurant has marked your bill as paid.':esc(TAB.method||'')+' payment of '+rs(TAB.paid)+' received.'} You can leave now. Come again soon.</p></div>`;
+ else if(TAB.status==='waiter')pay=`<div class="panel"><h2>Waiter is on the way</h2><p class="mut">Please stay seated. They will collect ${rs(due)} by ${esc(TAB.method)}.</p></div>`;
+ else{pay=`<div class="panel"><h2>Pay your bill</h2><div class="chips" role="group" aria-label="Payment method">${['upi','cash','card'].map(x=>`<button data-pay="${x}" aria-pressed="${S.pay===x}">${x==='upi'?'UPI':x[0].toUpperCase()+x.slice(1)}</button>`).join('')}</div>`;
+  if(S.pay==='upi'){pay+=c.upi?`<p>Scan with any UPI app to pay <b>${rs(amt)}</b>.</p><div id="upiqr" style="display:flex;justify-content:center;background:#fff;padding:12px;border-radius:12px"></div>
+   <p style="margin-top:12px"><a class="btn alt" style="display:block" href="${upiLink(c,amt)}">Open my UPI app</a></p>
+   <p><button class="btn" style="width:100%" data-act="upi">I’ve paid ${rs(amt)}</button></p>`:`<p class="mut">UPI isn’t set up for this restaurant. Choose cash or card and a waiter will come.</p>`}
+  else if(S.pay)pay+=`<p class="mut">A waiter will come to your table to collect ${rs(due)}.</p><button class="btn" style="width:100%" data-act="${S.pay}">Call waiter to pay by ${S.pay}</button>`;
+  pay+='</div>'}
+ return head(c)+`<main class="wrap"><div class="panel"><h2>Table tab</h2>${TAB.orders.map((o,i)=>`<div class="mut" style="margin-top:8px">Order ${i+1} · ${new Date(o.at).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})}</div>${o.items.map(l=>`<div class="row"><span>${l.q} × ${esc(l.n)}</span><span>${rs(l.a)}</span></div>`).join('')}`).join('')||'<p class="mut">No orders yet.</p>'}
+ <div class="row"><span>Items</span><span>${rs(tabSub())}</span></div><div class="mut">Add a tip</div><div class="chips">${[0,5,10].map(t=>`<button data-tip="${t}" aria-pressed="${TAB.tip===t}">${t?t+'%':'No tip'}</button>`).join('')}</div>
+ <div class="row t"><span>Total</span><span>${rs(tot)}</span></div>${TAB.paid?`<div class="row"><span>Paid so far</span><span>${rs(TAB.paid)}</span></div><div class="row"><span>Still to pay</span><b>${rs(due)}</b></div>`:''}
+ <div class="mut" style="margin-top:8px">Split between</div><div class="chips">${[1,2,3,4,5,6].map(n=>`<button data-split="${n}" aria-pressed="${S.split===n}">${n}</button>`).join('')}</div>${S.split>1?`<div class="row"><span>Each person pays</span><b>${rs(per)}</b></div>`:''}</div>${pay}</main>
+ <div class="bar"><div class="wrap"><button class="btn alt" data-go="menu">Order more</button></div></div>`}
+const upiLink=(c,a)=>`upi://pay?pa=${encodeURIComponent(c.upi)}&pn=${encodeURIComponent(c.name)}&am=${a}&cu=INR&tn=${encodeURIComponent('Table '+c.table)}`;
+const al=t=>t.newOrder||t.waiter||t.payReq;
+function mgrRows(){const ca={};M.c.forEach(x=>ca[x.tbl]=x.at||0);const g={};
+ const add=(x,k)=>{if(x.at>(ca[x.tbl]||0)){(g[x.tbl]=g[x.tbl]||{tbl:x.tbl,rest:x.rest,table:x.table,orders:[],events:[]})[k].push(x)}};M.o.forEach(x=>add(x,'orders'));M.e.forEach(x=>add(x,'events'));
+ return Object.values(g).map(t=>{t.orders.sort((a,b)=>a.at-b.at);t.events.sort((a,b)=>a.at-b.at);const su=t.orders.reduce((a,x)=>a+(Number(x.total)||0),0),te=t.events.filter(x=>x.tip!==undefined).pop(),pe=t.events.filter(x=>x.type==='cash'||x.type==='card');
+  t.tip=Number(te&&te.tip)||0;t.total=Math.round(su*(1+t.tip/100));t.paid=t.events.filter(x=>x.type==='upi').reduce((a,x)=>a+(Number(x.amount)||0),0);
+  t.payReq=pe.filter(x=>!x.seen).pop();t.waiter=t.events.some(x=>x.type==='waiter'&&!x.seen);t.newOrder=t.orders.some(x=>!x.seen);t.last=pe.length?pe[pe.length-1].type:(t.paid?'UPI':'cash');
+  t.firstAt=Math.min(...t.orders.concat(t.events).map(x=>x.at));return t}).sort((a,b)=>a.table-b.table)}
+function mgrView(c){const rows=mgrRows();document.title=(rows.some(al)?'(!) ':'')+'Manager';
+ return `<header class="sign"><div class="wrap"><div><h1>${esc(c.name)}: tables</h1><p>Live. Orders, waiter calls and payments appear here.</p></div><button class="tbl" data-snd="1" style="border:0">Sound on</button></div></header><main class="wrap">${incomeHtml()}
+ ${DB?'':`<div class="panel"><b>Live tracking is off.</b><p class="mut">Sign in to claude.ai in this browser and reopen this link.</p></div>`}
+ ${rows.map(t=>{const b=[];if(t.newOrder)b.push('New order');if(t.waiter)b.push('Waiter called');if(t.payReq)b.push('Pay by '+esc(t.payReq.type)+', send a waiter');if(t.total&&t.paid>=t.total)b.push('Paid by UPI (check your UPI app)');
+ return `<div class="panel" ${al(t)?'style="border:2px solid var(--red)"':''}><div class="row"><h2>Table ${esc(t.table)}</h2><b>${rs(t.total)}</b></div>
+ ${b.length?`<div class="row" style="color:var(--red);font-weight:600">${b.join(' · ')}</div>`:''}
+ ${t.orders.map((x,i)=>`<div class="mut" style="margin-top:6px">Order ${i+1}${x.note?' · Note: '+esc(x.note):''}</div>${(x.items||[]).map(l=>`<div class="row" style="padding:2px 0"><span>${esc(l.q)} × ${esc(l.n)}</span><span>${rs(l.a)}</span></div>`).join('')}`).join('')}
+ <div class="row t"><span>Paid so far</span><span>${rs(t.paid)}</span></div>
+ <div class="chips" style="margin-top:8px">${al(t)?`<button data-ok="${esc(t.tbl)}">Got it</button>`:''}<button data-m="${esc(t.tbl)}">${t.total&&t.paid>=t.total?'Clear table':'Mark paid'}</button></div></div>`}).join('')||(DB?'<div class="panel">No open tables. Orders show up here.</div>':'')}</main>`}
+
+function ownerView(){return `<header class="sign"><div class="wrap"><div><h1>QR codes for your tables</h1><p>One QR per table. It opens your menu with the table number and your UPI ID.</p></div></div></header>
+ <main class="wrap"><div class="panel noprint"><label for="rn">Restaurant name</label><input id="rn" value="Raju Dhaba" maxlength="30">
+  <label for="ru">UPI ID for payments</label><input id="ru" placeholder="rajudhaba@upi" autocapitalize="off">
+ <label for="rt">Number of tables</label><input id="rt" inputmode="numeric" value="6">
+ <p><button class="btn" id="gen" style="width:100%;margin-top:14px">Make QR codes</button></p></div><div id="out"></div></main>`}
+function draw(){const c=cfg(),k=key(c);if(k!==lk){lk=k;RAW={orders:[],events:[],closedAt:0};recompute();S.cart={};S.sent=null;S.pay=null;S.view='menu';sub_()}
+ const a=$('#app');
+ if(c.owner){a.innerHTML=ownerView();$('#gen').onclick=gen;return}
+ if(c.mgr){a.innerHTML=mgrView(c);return}
+ if(S.view==='cart'&&!cnt())S.view='menu';
+ a.innerHTML=S.view==='cart'?cartView(c):S.view==='sent'?sentView(c):S.view==='bill'?billView(c):menuView(c);
+ if(S.view==='sent')tick();
+ if(S.view==='bill'&&S.pay==='upi'&&c.upi&&window.QRCode&&$('#upiqr'))new QRCode($('#upiqr'),{text:upiLink(c,share()),width:176,height:176})}
+function gen(){const n=$('#rn').value.replace(/[^A-Za-z0-9]+/g,'-').replace(/^-|-$/g,'')||'Restaurant',v=$('#ru').value.trim().toLowerCase().replace(/[^a-z0-9._@-]/g,'').replace(/-/g,'-HY-').replace(/@/g,'-AT-').replace(/\./g,'-DOT-').replace(/_/g,'-US-'),
+ t=Math.min(60,Math.max(1,parseInt($('#rt').value)||1)),base=location.href.split('#')[0],o=$('#out');
+ o.innerHTML=`<div class="panel noprint"><b>Manager screen</b> (open on the counter phone):<br><small style="word-break:break-all">${esc(base+'#manager-'+n)}</small></div><div class="qrs"></div><p class="noprint"><button class="btn" onclick="window.print()" style="width:100%">Print QR codes</button></p>`;
+ for(let i=1;i<=t;i++){const u=`${base}#table-${i}${v?'-upi-'+v:''}-name-${n}`,d=document.createElement('div');d.className='qrc';d.innerHTML=`<div></div><b>Table ${i}</b><small>${esc(n.replace(/-/g,' '))}</small>`;o.children[1].appendChild(d);
+  if(window.QRCode)new QRCode(d.firstChild,{text:u,width:128,height:128});else d.firstChild.textContent='QR library blocked'}}
+let tm;function tick(){clearInterval(tm);const f=()=>{const e=$('#clock');if(!e||!S.sent){clearInterval(tm);return}const s=Math.max(0,S.sent-Date.now());e.textContent=String(Math.floor(s/60000)).padStart(2,'0')+':'+String(Math.floor(s%60000/1000)).padStart(2,'0')};f();tm=setInterval(f,1000)}
+const er=()=>{};
+function mg(){const n=mgrRows().filter(al).length;if(n>prevAl)beep();prevAl=n;if(cfg().mgr)draw()}
+function sub_(){subs.forEach(u=>u());subs=[];if(!DB)return;const c=cfg();try{
+ if(c.mgr){const q=n=>DB.collection(n).where('rest','==',c.slug);
+  subs.push(q('orders').onSnapshot(s=>{M.o=s.docs.map(d=>({id:d.id,...d.data()}));mg()},er));
+  subs.push(q('events').onSnapshot(s=>{M.e=s.docs.map(d=>({id:d.id,...d.data()}));mg()},er));
+  subs.push(q('closed').onSnapshot(s=>{M.c=s.docs.map(d=>({id:d.id,...d.data()}));mg()},er));
+  subs.push(DB.collection('sales').where('day','==',c.slug+'_'+today()).onSnapshot(s=>{SALES=s.docs.map(d=>({id:d.id,...d.data()}));if(cfg().mgr)draw()},er))}
+ else if(c.table){const t=tblId(c),rd=()=>{recompute();if(S.view!=='cart')draw()};
+  subs.push(DB.collection('orders').where('tbl','==',t).onSnapshot(s=>{RAW.orders=s.docs.map(d=>d.data());rd()},er));
+  subs.push(DB.collection('events').where('tbl','==',t).onSnapshot(s=>{RAW.events=s.docs.map(d=>d.data());rd()},er));
+  subs.push(DB.doc('closed/'+t).onSnapshot(s=>{const v=s.exists?(s.data().at||0):0;if(RAW.cInit&&v!==RAW.closedAt)RAW.flashClosed=true;RAW.closedAt=v;RAW.cInit=true;rd()},er))}}catch(e){}}
+document.addEventListener('click',e=>{const t=e.target.closest('button,a'),c=cfg();if(!t)return;
+ if(t.dataset.cat){S.cat=t.dataset.cat;draw()}else if(t.dataset.p){const[i,p]=t.dataset.p.split('_');S.sel[i]=p;draw()}
+ else if(t.dataset.c){const x=t.dataset.c.split('_');chg(x[0]+'_'+x[1],+x[2])}
+ else if(t.dataset.go){S.view=t.dataset.go;draw();scrollTo(0,0)}
+ else if(t.dataset.tip!==undefined){TAB.tip=+t.dataset.tip;draw()}else if(t.dataset.split){S.split=+t.dataset.split;draw()}
+ else if(t.dataset.pay){S.pay=t.dataset.pay;draw()}
+ else if(t.dataset.snd){try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();beep();t.textContent='Sound is on'}catch(e){}}
+ else if(t.dataset.ok&&DB){seenAll(t.dataset.ok)}
+ else if(t.dataset.m&&DB){closeTable(t.dataset.m)}
+ else if(t.dataset.act)act(t.dataset.act,c)});
+function seenAll(tbl){M.o.filter(x=>x.tbl===tbl&&!x.seen).forEach(x=>DB.doc('orders/'+x.id).update({seen:true}).catch(er));M.e.filter(x=>x.tbl===tbl&&!x.seen).forEach(x=>DB.doc('events/'+x.id).update({seen:true}).catch(er))}
+async function closeTable(tbl){const t=mgrRows().find(x=>x.tbl===tbl);if(!t)return;const mx=Math.max(...t.orders.concat(t.events).map(x=>x.at));
+ const ok=(!t.total||await put('sales/'+tbl+'_'+t.firstAt,{rest:t.rest,day:t.rest+'_'+today(),date:today(),table:t.table,amount:t.total,method:t.last,tid:tbl+'_'+t.firstAt,at:Date.now()}))&&await put('closed/'+tbl,{rest:t.rest,tbl,at:mx});
+ if(!ok)toast('Could not update ('+LASTERR+'). Try again.')}
+const today=()=>new Date().toLocaleDateString('en-CA');
+function income(){const seen=new Set(SALES.map(s=>s.tid)),by={};let n=SALES.length,sum=0;const add=(m,a)=>{sum+=a;by[m]=(by[m]||0)+a};SALES.forEach(s=>add(s.method||'cash',Number(s.amount)||0));
+ mgrRows().forEach(t=>{if(t.total&&t.paid>=t.total&&!seen.has(t.tbl+'_'+t.firstAt)){n++;add('UPI',t.total)}});return{sum,n,by}}
+function incomeHtml(){const i=income();return `<div class="panel"><div class="mut">Today’s income</div><div class="clock" style="color:var(--ink)">${rs(i.sum)}</div><div class="mut">${i.n} ${i.n===1?'table':'tables'} paid${Object.entries(i.by).map(([k,v])=>' · '+esc(k)+' '+rs(v)).join('')}</div></div>`}
+async function act(a,c){const demo=!c.table,tb=tblId(c),at=Date.now(),base={rest:c.slug,tbl:tb,table:+c.table,at},fail=()=>{S.err=LASTERR;toast('Could not send ('+LASTERR+'). Please call a waiter by hand.');draw()};
+ const ev=async(type,extra)=>{const d={...base,type,tip:TAB.tip,seen:false,...extra};if(demo){RAW.events.push(d);recompute();return true}return put('events/'+tb+'_'+at+'_'+type,d)};
+ if(a==='waiter'){if(await ev('waiter'))toast(demo?'Demo: the manager would see this call.':'Waiter called. Please stay seated.');else fail()}
+ else if(a==='send'){const o={...base,note:S.note,items:lines().map(l=>({n:l.name,q:l.q,a:l.amt})),total:sub(),seen:false};
+  const ok=demo?(RAW.orders.push(o),recompute(),true):await put('orders/'+tb+'_'+at,o);
+  if(ok){RAW.flashClosed=false;recompute();S.cart={};S.note='';S.err='';S.sent=Date.now()+20*60000;S.view='sent';draw()}else fail()}
+ else if(a==='upi'){if(await ev('upi',{amount:share()})){S.pay=null;draw()}else fail()}
+ else if(a==='cash'||a==='card'){if(await ev(a,{amount:dueNow()})){S.pay=null;draw()}else fail()}}
+document.addEventListener('input',e=>{if(e.target.id==='note'){S.note=e.target.value}});
+addEventListener('hashchange',draw);draw();
+(async()=>{try{DB=await window.claude.use('db')}catch(e){DB=null}if(DB)sub_();if(S.view!=='cart')draw()})();
+</script></body></html>
