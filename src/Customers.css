@@ -1,0 +1,34 @@
+.customers-panel {
+  overflow-x: auto;
+}
+
+.customers-table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+  font-size: 14px;
+}
+
+.customers-table :is(th, td) {
+  padding: 12px 10px;
+  border-bottom: 1px solid var(--border);
+}
+
+.customers-table th,
+.customers-pagination {
+  color: var(--muted-dark);
+}
+
+.customers-table a {
+  color: var(--sage-dark);
+  white-space: nowrap;
+}
+
+.customers-pagination {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-top: 16px;
+  font-size: 13px;
+}

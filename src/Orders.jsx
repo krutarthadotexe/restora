@@ -1,15 +1,7 @@
-
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { supabase } from './supabase'
+import { formatPaise as formatPrice } from './rupees'
 import './Orders.css'
-
-const STATUS_FLOW = [
-  'placed',
-  'accepted',
-  'preparing',
-  'ready',
-  'served',
-]
 
 const STATUS_LABELS = {
   placed: 'New order',
@@ -20,8 +12,15 @@ const STATUS_LABELS = {
   cancelled: 'Cancelled',
 }
 
-function formatPrice(paise) {
-  return `₹${(Number(paise || 0) / 100).toFixed(2)}`
+const PAGE_SIZE = 50
+const YELLOW_AFTER_MS = 7 * 60_000
+const RED_AFTER_MS = 17 * 60_000
+
+function orderAgeClass(placedAt, now) {
+  const age = now - Date.parse(placedAt)
+  if (age >= RED_AFTER_MS) return ' live-order-card--red'
+  if (age >= YELLOW_AFTER_MS) return ' live-order-card--yellow'
+  return ' live-order-card--green'
 }
 
 function formatTime(value) {
@@ -33,66 +32,157 @@ function formatTime(value) {
   })
 }
 
+function playOrderChime(context) {
+  const start = context.currentTime
+  for (const [frequency, offset] of [[660, 0], [880, 0.18]]) {
+    const tone = context.createOscillator()
+    const volume = context.createGain()
+    const time = start + offset
+    tone.frequency.value = frequency
+    volume.gain.setValueAtTime(0.001, time)
+    volume.gain.exponentialRampToValueAtTime(0.18, time + 0.02)
+    volume.gain.exponentialRampToValueAtTime(0.001, time + 0.2)
+    tone.connect(volume)
+    volume.connect(context.destination)
+    tone.onended = () => {
+      tone.disconnect()
+      volume.disconnect()
+    }
+    tone.start(time)
+    tone.stop(time + 0.21)
+  }
+}
+
+async function readLegacyTableStats(restaurantId) {
+  const { data: tables, error } = await supabase.from('restaurant_tables')
+    .select('id,table_number,is_active').eq('restaurant_id', restaurantId).order('table_number')
+  if (error) throw error
+
+  const active = new Map()
+  for (let offset = 0; ; offset += 500) {
+    const result = await supabase.from('orders').select('table_id,total_paise')
+      .eq('restaurant_id', restaurantId).in('status', ['placed', 'accepted', 'preparing', 'ready'])
+      .order('id').range(offset, offset + 499)
+    if (result.error) throw result.error
+    for (const order of result.data) {
+      const total = active.get(order.table_id) ?? { table_id: order.table_id, count: 0, total: 0n }
+      total.count += 1
+      total.total += BigInt(order.total_paise ?? 0)
+      active.set(order.table_id, total)
+    }
+    if (result.data.length < 500) break
+  }
+  return { tables, active: [...active.values()] }
+}
+
 export default function Orders({ restaurant }) {
   const [orders, setOrders] = useState([])
   const [loading, setLoading] = useState(true)
   const [refreshing, setRefreshing] = useState(false)
   const [error, setError] = useState('')
   const [updatingId, setUpdatingId] = useState(null)
+  const [tableStats, setTableStats] = useState({ tables: [], active: [] })
+  const [selectedTable, setSelectedTable] = useState('all')
+  const [page, setPage] = useState(0)
+  const [hasMore, setHasMore] = useState(false)
   const [filter, setFilter] = useState('active')
+  const [now, setNow] = useState(Date.now)
+
+  useEffect(() => {
+    if (filter !== 'active') return
+
+    const updateClock = () => setNow(Date.now())
+    updateClock()
+    const interval = setInterval(updateClock, 1000)
+    document.addEventListener('visibilitychange', updateClock)
+    return () => {
+      clearInterval(interval)
+      document.removeEventListener('visibilitychange', updateClock)
+    }
+  }, [filter])
+  const [soundEnabled, setSoundEnabled] = useState(false)
+  const [soundError, setSoundError] = useState('')
+  const audio = useRef(null)
+  const soundActive = useRef(false)
+  const orderFeed = useRef(null)
+  const restaurantId = restaurant?.id
+
+  useEffect(() => () => {
+    soundActive.current = false
+    const context = audio.current
+    audio.current = null
+    if (context) void context.close().catch(() => {})
+  }, [])
+
+  async function toggleSound() {
+    setSoundError('')
+    if (soundActive.current) {
+      soundActive.current = false
+      setSoundEnabled(false)
+      return
+    }
+
+    try {
+      const AudioContext = window.AudioContext || window.webkitAudioContext
+      if (!audio.current) audio.current = new AudioContext()
+      const context = audio.current
+      await context.resume()
+      if (audio.current !== context) return
+      playOrderChime(context)
+      soundActive.current = true
+      setSoundEnabled(true)
+    } catch {
+      setSoundError('Sound could not be enabled. Try again in this tab.')
+    }
+  }
 
   const loadOrders = useCallback(async (showLoader = false) => {
-    if (!restaurant?.id) return
+    const feed = orderFeed.current
+    if (!feed || feed.restaurantId !== restaurantId) return
+
+    const request = ++feed.request
 
     if (showLoader) setRefreshing(true)
     setError('')
 
     try {
-      const { data: orderData, error: orderError } = await supabase
-        .from('orders')
-        .select(
-          'id, order_number, status, customer_note, subtotal_paise, total_paise, placed_at, table_id'
-        )
-        .eq('restaurant_id', restaurant.id)
-        .order('placed_at', { ascending: false })
-        .limit(50)
-
-      if (orderError) throw orderError
-
-      const orderIds = (orderData || []).map(order => order.id)
-      const tableIds = [
-        ...new Set(
-          (orderData || [])
-            .map(order => order.table_id)
-            .filter(Boolean)
-        ),
-      ]
-
-      let itemData = []
-      let tableData = []
-
-      if (orderIds.length) {
-        const { data, error: itemError } = await supabase
-          .from('order_items')
-          .select(
-            'id, order_id, item_name, portion, quantity, unit_price_paise, line_total_paise'
-          )
-          .eq('restaurant_id', restaurant.id)
-          .in('order_id', orderIds)
-
-        if (itemError) throw itemError
-        itemData = data || []
+      function readOrders(includeCustomerName) {
+        const fields = 'id, order_number, status, customer_note, subtotal_paise, total_paise, placed_at, table_id'
+        const query = supabase.from('orders').select(includeCustomerName ? fields + ',customer_name' : fields)
+          .eq('restaurant_id', restaurantId)
+          .order('placed_at', { ascending: false }).order('id', { ascending: false })
+          .range(page * PAGE_SIZE, (page + 1) * PAGE_SIZE)
+        if (selectedTable !== 'all') query.eq('table_id', selectedTable)
+        if (filter === 'active') query.in('status', ['placed', 'accepted', 'preparing', 'ready'])
+        else query.eq('status', filter === 'completed' ? 'served' : 'cancelled')
+        return query
       }
 
-      if (tableIds.length) {
-        const { data, error: tableError } = await supabase
-          .from('restaurant_tables')
-          .select('id, table_number')
-          .eq('restaurant_id', restaurant.id)
-          .in('id', tableIds)
+      let [orderResult, statsResult] = await Promise.all([
+        readOrders(true),
+        supabase.rpc('restora_order_table_stats', { p_restaurant: restaurantId }),
+      ])
+      if (['42703', 'PGRST204'].includes(orderResult.error?.code)) orderResult = await readOrders(false)
+      if (statsResult.error?.code === 'PGRST202') {
+        statsResult = { data: await readLegacyTableStats(restaurantId) }
+      }
+      if (orderResult.error || statsResult.error) throw orderResult.error || statsResult.error
+      const orderData = orderResult.data.slice(0, PAGE_SIZE)
+      const tableData = statsResult.data.tables
 
-        if (tableError) throw tableError
-        tableData = data || []
+      const orderIds = (orderData || []).map(order => order.id)
+      const itemData = []
+      if (orderIds.length) {
+        const itemPageSize = 500
+        for (let offset = 0; ; offset += itemPageSize) {
+          const { data, error } = await supabase.from('order_items')
+            .select('id, order_id, item_name, portion, quantity, unit_price_paise, line_total_paise')
+            .eq('restaurant_id', restaurantId).in('order_id', orderIds)
+            .order('id').range(offset, offset + itemPageSize - 1)
+          if (error) throw error
+          itemData.push(...data)
+          if (data.length < itemPageSize) break
+        }
       }
 
       const itemsByOrder = {}
@@ -108,6 +198,18 @@ export default function Orders({ restaurant }) {
         tablesById[table.id] = table.table_number
       })
 
+      if (orderFeed.current !== feed || request < feed.applied) return
+      feed.applied = request
+      const hasNewOrder = feed.ready && orderIds.some(id => !feed.seen.has(id))
+      orderIds.forEach(id => feed.seen.add(id))
+      feed.ready = true
+
+      if (hasNewOrder && soundActive.current && audio.current?.state === 'running') {
+        playOrderChime(audio.current)
+      }
+
+      setTableStats(statsResult.data)
+      setHasMore(orderResult.data.length > PAGE_SIZE)
       setOrders(
         (orderData || []).map(order => ({
           ...order,
@@ -116,39 +218,70 @@ export default function Orders({ restaurant }) {
         }))
       )
     } catch (err) {
-      setError(err.message || 'Unable to load orders.')
+      if (orderFeed.current === feed && request >= feed.applied) {
+        setError(err.message || 'Unable to load orders.')
+      }
     } finally {
-      setLoading(false)
-      setRefreshing(false)
+      if (orderFeed.current === feed) {
+        setLoading(false)
+        if (showLoader) setRefreshing(false)
+      }
     }
-  }, [restaurant?.id])
+  }, [restaurantId, filter, selectedTable, page])
 
   useEffect(() => {
+    if (!restaurantId) return
+
+    orderFeed.current = {
+      restaurantId,
+      request: 0,
+      applied: 0,
+      ready: false,
+      seen: new Set(),
+    }
+    setLoading(true)
+    setRefreshing(false)
     loadOrders()
 
-    if (!restaurant?.id) return undefined
+    const feed = orderFeed.current
+    const tenantFilter = `restaurant_id=eq.${restaurantId}`
+    let retry
+    let pending
+    function schedule() {
+      if (pending) return
+      pending = setTimeout(() => { pending = undefined; void loadOrders() }, 150)
+    }
+    function onOrderChange(event) {
+      const id = event.eventType === 'INSERT' ? event.new.id : null
+      if (id && !feed.seen.has(id)) {
+        feed.seen.add(id)
+        if (soundActive.current && audio.current?.state === 'running') playOrderChime(audio.current)
+      }
+      schedule()
+    }
 
-    // Listen for new orders and status changes for this restaurant.
-    const channel = supabase
-      .channel(`orders-${restaurant.id}`)
-      .on(
-        'postgres_changes',
-        {
-          event: '*',
-          schema: 'public',
-          table: 'orders',
-          filter: `restaurant_id=eq.${restaurant.id}`,
-        },
-        () => {
-          loadOrders()
+    const channel = supabase.channel(`orders-dashboard:${restaurantId}:${filter}:${selectedTable}:${page}`)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'orders', filter: tenantFilter }, onOrderChange)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'restaurant_tables', filter: tenantFilter }, schedule)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'order_items', filter: tenantFilter }, schedule)
+      .subscribe(status => {
+        if (orderFeed.current !== feed) return
+        if (status === 'SUBSCRIBED') {
+          clearInterval(retry)
+          retry = undefined
+          schedule()
+        } else if (['TIMED_OUT', 'CHANNEL_ERROR', 'CLOSED'].includes(status) && !retry) {
+          retry = setInterval(loadOrders, 5000)
         }
-      )
-      .subscribe()
+      })
 
     return () => {
-      supabase.removeChannel(channel)
+      orderFeed.current = null
+      clearTimeout(pending)
+      clearInterval(retry)
+      void supabase.removeChannel(channel)
     }
-  }, [loadOrders, restaurant?.id])
+  }, [restaurantId, loadOrders, filter, selectedTable, page])
 
   async function updateOrderStatus(order, newStatus) {
     if (!restaurant?.id || updatingId) return
@@ -157,21 +290,27 @@ export default function Orders({ restaurant }) {
     setError('')
 
     try {
-      const { error: updateError } = await supabase
+      const { data: updated, error: updateError } = await supabase
         .from('orders')
         .update({ status: newStatus })
         .eq('id', order.id)
         .eq('restaurant_id', restaurant.id)
+        .eq('status', order.status)
+        .select('id, status')
+        .maybeSingle()
 
       if (updateError) throw updateError
 
-      setOrders(previous =>
-        previous.map(item =>
-          item.id === order.id
-            ? { ...item, status: newStatus }
-            : item
-        )
-      )
+      if (!updated) {
+        await loadOrders()
+        setError('This order changed. Check its current status and try again.')
+        return
+      }
+
+      const feed = orderFeed.current
+      if (feed) feed.applied = feed.request + 1
+
+      await loadOrders()
     } catch (err) {
       setError(err.message || 'Unable to update order status.')
     } finally {
@@ -179,21 +318,24 @@ export default function Orders({ restaurant }) {
     }
   }
 
-  const visibleOrders = orders.filter(order => {
-    if (filter === 'active') {
-      return !['served', 'cancelled'].includes(order.status)
-    }
+  const visibleOrders = orders
+  const tableTotals = new Map(tableStats.active.map(entry => [entry.table_id, entry]))
+  const activeCount = selectedTable === 'all'
+    ? tableStats.active.reduce((sum, entry) => sum + Number(entry.count), 0)
+    : tableTotals.get(selectedTable)?.count ?? 0
+  const activeValue = selectedTable === 'all'
+    ? tableStats.active.reduce((sum, entry) => sum + BigInt(entry.total), 0n)
+    : tableTotals.get(selectedTable)?.total ?? 0
 
-    if (filter === 'completed') {
-      return order.status === 'served'
-    }
+  function selectTable(id) {
+    setSelectedTable(id)
+    setPage(0)
+  }
 
-    return order.status === 'cancelled'
-  })
-
-  const activeCount = orders.filter(order =>
-    !['served', 'cancelled'].includes(order.status)
-  ).length
+  function selectStatus(status) {
+    setFilter(status)
+    setPage(0)
+  }
 
   if (loading) {
     return <div className="orders-loading">Loading orders...</div>
@@ -211,11 +353,38 @@ export default function Orders({ restaurant }) {
         <button
           type="button"
           className="secondary-button"
+          aria-pressed={soundEnabled}
+          onClick={toggleSound}
+        >
+          {soundEnabled ? 'Disable order sound' : 'Enable order sound'}
+        </button>
+
+        <button
+          type="button"
+          className="secondary-button"
           onClick={() => loadOrders(true)}
           disabled={refreshing}
         >
           {refreshing ? 'Refreshing...' : '↻ Refresh'}
         </button>
+      </div>
+
+      {soundError && <p className="orders-error" role="alert">{soundError}</p>}
+
+      <div className="orders-table-tabs" role="group" aria-label="Filter orders by table">
+        <button type="button" aria-pressed={selectedTable === 'all'} onClick={() => selectTable('all')}>
+          All Tables
+        </button>
+        {tableStats.tables.map(table => {
+          const totals = tableTotals.get(table.id)
+          return (
+            <button type="button" key={table.id} aria-pressed={selectedTable === table.id}
+              onClick={() => selectTable(table.id)}>
+              <strong>Table {table.table_number}</strong>
+              <span>{totals?.count ?? 0} active · {formatPrice(totals?.total ?? 0)}</span>
+            </button>
+          )
+        })}
       </div>
 
       <div className="orders-summary">
@@ -225,8 +394,8 @@ export default function Orders({ restaurant }) {
         </div>
 
         <div className="orders-summary-card">
-          <span>Total loaded</span>
-          <strong>{orders.length}</strong>
+          <span>Active order value</span>
+          <strong>{formatPrice(activeValue)}</strong>
         </div>
       </div>
 
@@ -235,7 +404,7 @@ export default function Orders({ restaurant }) {
           <button
             type="button"
             className={filter === 'active' ? 'selected' : ''}
-            onClick={() => setFilter('active')}
+            onClick={() => selectStatus('active')}
           >
             Active ({activeCount})
           </button>
@@ -243,7 +412,7 @@ export default function Orders({ restaurant }) {
           <button
             type="button"
             className={filter === 'completed' ? 'selected' : ''}
-            onClick={() => setFilter('completed')}
+            onClick={() => selectStatus('completed')}
           >
             Completed
           </button>
@@ -251,14 +420,14 @@ export default function Orders({ restaurant }) {
           <button
             type="button"
             className={filter === 'cancelled' ? 'selected' : ''}
-            onClick={() => setFilter('cancelled')}
+            onClick={() => selectStatus('cancelled')}
           >
             Cancelled
           </button>
         </div>
 
         <span className="orders-auto-refresh">
-          <i /> Live updates enabled
+          <i /> Live updates
         </span>
       </div>
 
@@ -273,23 +442,27 @@ export default function Orders({ restaurant }) {
           <div>▤</div>
           <h2>No orders here yet</h2>
           <p>
-            Orders placed through your restaurant QR menu will appear here.
+            {selectedTable === 'all' ? 'There are no orders matching this status.' : 'This table has no orders matching this status.'}
           </p>
         </div>
       ) : (
         <div className="orders-list">
           {visibleOrders.map(order => {
-            const currentIndex = STATUS_FLOW.indexOf(order.status)
-            const nextStatus = STATUS_FLOW[currentIndex + 1]
+            const accepting = order.status === 'placed'
+            const canStartPreparing = order.status === 'accepted'
+            const canMarkReady = order.status === 'preparing'
+            const canServe = order.status === 'ready'
             const isUpdating = updatingId === order.id
+            const ageClass = filter === 'active' ? orderAgeClass(order.placed_at, now) : ''
 
             return (
-              <article className="live-order-card" key={order.id}>
+              <article className={`live-order-card${ageClass}`} key={order.id}>
                 <div className="live-order-header">
                   <div>
                     <span className="live-order-number">
                       Order #{order.order_number}
                     </span>
+                    <strong>{order.customer_name || 'Guest'}</strong>
                     <span className="live-order-time">
                       {formatTime(order.placed_at)}
                     </span>
@@ -330,7 +503,7 @@ export default function Orders({ restaurant }) {
                         <span>
                           {item.portion === 'half' ? 'Half' : 'Full'}
                           {' · '}
-                          Qty {item.quantity}
+                          Qty {item.quantity} · {formatPrice(item.unit_price_paise)} each
                         </span>
                       </div>
 
@@ -346,34 +519,27 @@ export default function Orders({ restaurant }) {
                   </div>
                 )}
 
-                {order.status !== 'served' &&
-                  order.status !== 'cancelled' && (
+                {(accepting || canStartPreparing || canMarkReady || canServe) && (
                     <div className="live-order-actions">
-                      {nextStatus && (
-                        <button
-                          type="button"
-                          className="primary-button"
-                          disabled={isUpdating}
-                          onClick={() =>
-                            updateOrderStatus(order, nextStatus)
-                          }
-                        >
-                          {isUpdating
-                            ? 'Updating...'
-                            : currentIndex === 0
-                              ? 'Accept order'
-                              : currentIndex === 1
-                                ? 'Start preparing'
-                                : currentIndex === 2
-                                  ? 'Mark as ready'
-                                  : 'Mark as served'}
-                        </button>
-                      )}
+                      <button
+                        type="button"
+                        className="primary-button"
+                        disabled={updatingId != null}
+                        onClick={() =>
+                          updateOrderStatus(order, (accepting || canStartPreparing) ? 'preparing' : canServe ? 'served' : 'ready')
+                        }
+                      >
+                        {isUpdating
+                          ? 'Updating...'
+                          : accepting
+                            ? 'Accept order'
+                            : canStartPreparing ? 'Start preparing' : canServe ? 'Mark as served' : 'Mark as ready'}
+                      </button>
 
                       <button
                         type="button"
                         className="danger-button"
-                        disabled={isUpdating}
+                        disabled={updatingId != null}
                         onClick={() => {
                           if (
                             window.confirm(
@@ -388,9 +554,16 @@ export default function Orders({ restaurant }) {
                       </button>
                     </div>
                   )}
+
               </article>
             )
           })}
+        </div>
+      )}
+      {(page > 0 || hasMore) && (
+        <div className="orders-table-tabs" aria-label="Order pages">
+          <button type="button" disabled={page === 0} onClick={() => setPage(page - 1)}>Previous</button>
+          <button type="button" disabled={!hasMore} onClick={() => setPage(page + 1)}>Next</button>
         </div>
       )}
     </section>

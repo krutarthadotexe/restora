@@ -1,0 +1,81 @@
+.billing-portal {
+  min-height: 100vh;
+  background: #f5f8f4;
+  color: #203429;
+  text-align: left;
+  font-size: 14px;
+}
+.billing-shell { max-width: 1350px; margin: auto; padding: clamp(14px, 3vw, 36px); }
+.billing-portal :is(h1,h2,h3) { color: #203429; margin: 0; font-family: 'Manrope', sans-serif; font-weight: 800; }
+.billing-portal h1 { font-size: clamp(24px, 4vw, 36px); line-height: 1.15; }
+.billing-portal h2 { font-size: 19px; }
+.billing-portal h3 { font-size: 15px; margin: 18px 0 8px; }
+.billing-top, .billing-section-heading, .billing-top-actions, .billing-receipt-controls,
+.billing-receipt-controls form, .billing-filters, .billing-pagination {
+  display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px;
+}
+.billing-brand { display: flex; align-items: center; gap: 12px; }
+.billing-brand > span { background: #285742; color: #fff; border-radius: 12px; padding: 11px 15px; font-size: 21px; font-weight: 800; }
+.billing-brand p { color: #496854; font-size: 10px; font-weight: 800; letter-spacing: .13em; }
+.billing-top-actions { color: #4a6254; }
+.billing-metrics { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin: 26px 0 18px; }
+.billing-metrics > div, .billing-card { background: #fff; border: 1px solid #e0e9e0; border-radius: 14px; padding: 16px; min-width: 0; }
+.billing-metrics > div { color: #496253; }
+.billing-metrics strong { display: block; color: #203429; font-size: clamp(17px, 3vw, 27px); margin-top: 8px; }
+.billing-workspace { display: grid; grid-template-columns: minmax(190px, 1fr) minmax(0, 3fr); gap: 14px; align-items: start; }
+.billing-nav { display: flex; flex-wrap: wrap; gap: 8px; margin: 14px 0; }
+.billing-button, .billing-nav button, .billing-table-picker button {
+  min-height: 42px; border: 1px solid #c8d8cb; background: #fff; border-radius: 9px; padding: 8px 12px;
+  color: #274c37; font: inherit; font-weight: 700; cursor: pointer;
+}
+.billing-primary, .billing-nav button[aria-pressed='true'] { background: #285742; border-color: #285742; color: #fff; }
+.billing-portal button:disabled { cursor: default; opacity: .55; }
+.billing-table-picker { display: grid; gap: 8px; }
+.billing-table-picker button { display: grid; gap: 4px; text-align: left; }
+.billing-table-picker button[aria-pressed='true'] { background: #e7f2e8; border-color: #8aab92; }
+.billing-table-picker span, .billing-order small, .billing-unpaid-row small, .billing-section-heading p {
+  color: #526b5b; font-size: 12px; font-weight: 500;
+}
+.billing-section-heading { margin-bottom: 14px; }
+.billing-order { border: 1px solid #e1eadf; border-radius: 10px; margin: 10px 0; padding: 10px; }
+.billing-order label { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 8px; align-items: center; cursor: pointer; }
+.billing-order label small, .billing-unpaid-row small { display: block; }
+.billing-order input { width: 18px; height: 18px; accent-color: #285742; }
+.billing-order ul { list-style: none; margin: 8px 0 0; padding: 0; }
+.billing-order li { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 4px 12px; padding: 4px 0; border-top: 1px solid #eef2ee; font-size: 12px; }
+.billing-unpaid-row { width: 100%; display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; text-align: left; gap: 8px; margin-top: 6px; padding: 10px; border: 1px solid #e1eadf; border-radius: 8px; background: #fff; color: inherit; font: inherit; cursor: pointer; }
+.billing-status { border-radius: 999px; background: #fff1d6; color: #684500; padding: 3px 8px; font-size: 11px; font-weight: 800; white-space: nowrap; }
+.billing-status.is-paid { background: #e4f2e7; color: #285742; }
+.billing-portal label:has(select), .billing-filters label { display: grid; gap: 3px; color: #496253; }
+.billing-portal :is(select,input[type=date]) { min-height: 42px; max-width: 100%; padding: 5px 8px; font: inherit; color: inherit; background: #fff; border: 1px solid #c8d8cb; border-radius: 8px; }
+.billing-history-scroll { overflow: auto; }
+.billing-history, .billing-receipt table { width: 100%; border-collapse: collapse; }
+.billing-history :is(td,th) { padding: 9px; border-bottom: 1px solid #e1eadf; text-align: left; }
+.billing-link { background: transparent; border: 0; color: #285742; font: inherit; font-weight: 800; text-decoration: underline; cursor: pointer; min-height: 36px; }
+.billing-pagination, .billing-open-bill { margin-top: 16px; }
+.billing-error { padding: 8px 0; color: #9e352e; }
+.billing-receipt { margin: auto; width: min(100%, 390px); padding: 14px; border: 1px solid #e1eadf; color: #16221b; font-size: 13px; text-align: left; overflow-wrap: anywhere; }
+.billing-receipt header, .billing-receipt-thanks { text-align: center; }
+.billing-receipt header p { font-size: 11px; }
+.billing-receipt dl { margin: 10px 0; }
+.billing-receipt dl div { display: flex; justify-content: space-between; gap: 8px; }
+.billing-receipt dd { margin: 0; text-align: right; }
+.billing-receipt :is(td,th) { padding: 4px 2px; border-top: 1px solid #e1eadf; text-align: right; }
+.billing-receipt :is(td,th):first-child { text-align: left; }
+.billing-receipt small { display: block; }
+.billing-receipt-total { font-weight: 800; }
+.billing-receipt-controls { margin-top: 14px; }
+@media (max-width: 700px) {
+  .billing-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .billing-workspace { grid-template-columns: 1fr; }
+  .billing-table-picker { grid-template-columns: repeat(auto-fit, minmax(min(145px, 100%), 1fr)); }
+  .billing-table-picker h2 { grid-column: 1 / -1; }
+}
+@media print {
+  @page { margin: 3mm; }
+  body:has(.billing-portal) { background: #fff; }
+  .billing-portal, .billing-shell, .billing-open-bill { background: #fff; min-height: 0; padding: 0; margin: 0; border: 0; }
+  .billing-shell > :not(.billing-open-bill), .billing-open-bill > :not(.billing-receipt) { display: none; }
+  .billing-receipt { width: 100%; max-width: 74mm; padding: 0; border: 0; color: #000; font-size: 9pt; }
+  .billing-receipt tr { break-inside: avoid; }
+}

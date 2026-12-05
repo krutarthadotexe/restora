@@ -143,6 +143,21 @@
   min-width: 0;
 }
 
+.live-order-card--green {
+  background: #effaf3;
+  border-color: #4a9b64;
+}
+
+.live-order-card--yellow {
+  background: #fff8df;
+  border-color: #bb8a13;
+}
+
+.live-order-card--red {
+  background: #fff0ef;
+  border-color: #ca625a;
+}
+
 .live-order-header {
   display: flex;
   justify-content: space-between;
@@ -314,3 +329,33 @@
     width: 100%;
   }
 }
+
+.orders-table-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+
+.orders-table-tabs button {
+  display: grid;
+  align-content: center;
+  gap: 3px;
+  min-height: 44px;
+  padding: 8px 12px;
+  border: 1px solid #dce6db;
+  border-radius: 10px;
+  background: #fff;
+  color: #3b503b;
+  font: inherit;
+  font-size: 13px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.orders-table-tabs button[aria-pressed='true'] {
+  background: #eaf3e9;
+  border-color: #819d7c;
+}
+
+.orders-table-tabs span { font-size: 11px; }

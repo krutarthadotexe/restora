@@ -4,6 +4,10 @@ import { supabase } from './supabase'
 import Tables from './Tables.jsx'
 import CustomerMenu from './CustomerMenu.jsx'
 import Orders from './Orders.jsx'
+import Overview from './Overview.jsx'
+import Analytics from './Analytics.jsx'
+import Customers from './Customers.jsx'
+import Billing from './Billing.jsx'
 import './App.css'
 
 const ITEM_FIELDS =
@@ -16,13 +20,13 @@ const NAV_ITEMS = [
   { id: 'orders', label: 'Orders', icon: '≡' },
   { id: 'menu', label: 'Menu management', icon: '▤' },
   { id: 'tables', label: 'Tables & QR codes', icon: '▦' },
-  { id: 'customers', label: 'Customers', icon: '♙', comingSoon: true },
-  { id: 'analytics', label: 'Analytics', icon: '▥', comingSoon: true },
+  { id: 'customers', label: 'Customers', icon: '♙' },
+  { id: 'analytics', label: 'Analytics', icon: '▥' },
   { id: 'settings', label: 'Settings', icon: '⚙', comingSoon: true },
 ]
 
 // EXISTING OWNER DASHBOARD
-function DashboardApp() {
+function DashboardApp({ billingOnly = false }) {
   // Authentication
   const [session, setSession] = useState(null)
   const [loading, setLoading] = useState(true)
@@ -108,7 +112,7 @@ function DashboardApp() {
   function navigateTo(view) {
     setActiveView(view)
 
-    if (['customers', 'analytics', 'settings'].includes(view)) {
+    if (view === 'settings') {
       showNotice(
         'This section will be developed in the next stage.',
         'info'
@@ -222,6 +226,7 @@ function DashboardApp() {
 
   // Load menu
   useEffect(() => {
+    if (billingOnly) return
     let cancelled = false
 
     async function loadMenu() {
@@ -272,7 +277,7 @@ function DashboardApp() {
     return () => {
       cancelled = true
     }
-  }, [restaurant?.id, menuReloadKey])
+  }, [billingOnly, restaurant?.id, menuReloadKey])
 
   // Login
   async function handleLogin(e) {
@@ -808,7 +813,7 @@ function DashboardApp() {
             </div>
           </div>
 
-          <p className="eyebrow">OWNER WORKSPACE</p>
+          <p className="eyebrow">{billingOnly ? 'BILLING PORTAL' : 'OWNER WORKSPACE'}</p>
           <h1>Welcome back.</h1>
           <p className="auth-description">
             Sign in to manage your restaurant.
@@ -895,6 +900,18 @@ function DashboardApp() {
     )
   }
 
+  if (billingOnly && !restaurant) {
+    return (
+      <div className="auth-page">
+        <div className="auth-card">
+          <h1>Billing access unavailable</h1>
+          <p className="auth-description">Ask your restaurant to add you as a staff member.</p>
+          <button className="auth-logout" type="button" onClick={handleLogout}>Sign out</button>
+        </div>
+      </div>
+    )
+  }
+
   // Restaurant setup screen
   if (!restaurant) {
     return (
@@ -954,6 +971,10 @@ function DashboardApp() {
     )
   }
 
+  if (billingOnly) {
+    return <Billing key={restaurant.id} restaurant={restaurant} onLogout={handleLogout} />
+  }
+
   // Main application
   return (
     <div className="app">
@@ -982,6 +1003,7 @@ function DashboardApp() {
         <p className="nav-label">WORKSPACE</p>
 
         <nav>
+          <a className="nav-item" href="/billing"><span>₹</span>Billing</a>
           {NAV_ITEMS.slice(0, 5).map(item => (
             <a
               key={item.id}
@@ -1096,134 +1118,7 @@ function DashboardApp() {
           {activeView === 'orders' ? (
             <Orders restaurant={restaurant} />
           ) : activeView === 'overview' ? (
-            <>
-              <section className="welcome">
-                <div>
-                  <p className="eyebrow">RESTAURANT WORKSPACE</p>
-                  <h1>{restaurant.name} <span>✳</span></h1>
-                  <p>
-                    Here's an overview of your restaurant workspace.
-                  </p>
-                </div>
-
-                <button
-                  className="primary-button"
-                  onClick={() => navigateTo('menu')}
-                >
-                  ＋ Add menu item
-                </button>
-              </section>
-
-              <div className="panel menu-panel">
-                <p className="auth-error">
-                  Dashboard statistics and recent orders below are
-                  demonstration data. Live order and revenue reporting
-                  has not been connected yet.
-                </p>
-              </div>
-
-              <section className="stats">
-                {[
-                  { label: 'Total orders', value: '128', change: '+12.8%' },
-                  { label: 'Revenue today', value: '₹24,850', change: '+8.2%' },
-                  { label: 'Average order', value: '₹194', change: '+4.6%' },
-                  { label: 'Active tables', value: '08', change: 'Live' },
-                ].map(stat => (
-                  <div className="stat-card" key={stat.label}>
-                    <p>{stat.label}</p>
-                    <div className="stat-value">{stat.value}</div>
-                    <span className="stat-change">{stat.change}</span>
-                  </div>
-                ))}
-              </section>
-
-              <section className="dashboard-grid">
-                <div className="panel orders-panel" id="orders">
-                  <div className="panel-heading">
-                    <div>
-                      <h2>Recent orders</h2>
-                      <p>
-                        Demonstration orders — live orders are not connected.
-                      </p>
-                    </div>
-                  </div>
-
-                  <div className="order-table">
-                    <div className="table-head">
-                      <span>ORDER</span>
-                      <span>TABLE</span>
-                      <span>ITEMS</span>
-                      <span>AMOUNT</span>
-                      <span>STATUS</span>
-                    </div>
-
-                    {[
-                      { id: '#1048', table: 'Table 04', items: '2 items', amount: '₹450', status: 'Preparing' },
-                      { id: '#1047', table: 'Table 02', items: '3 items', amount: '₹680', status: 'Ready' },
-                      { id: '#1046', table: 'Table 08', items: '1 item', amount: '₹220', status: 'Preparing' },
-                      { id: '#1045', table: 'Table 01', items: '4 items', amount: '₹890', status: 'Served' },
-                    ].map(order => (
-                      <div className="order-row" key={order.id}>
-                        <strong>{order.id}</strong>
-                        <span>{order.table}</span>
-                        <span>{order.items}</span>
-                        <strong>{order.amount}</strong>
-                        <span className={`status ${order.status.toLowerCase()}`}>
-                          {order.status}
-                        </span>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-
-                <div className="panel quick-panel">
-                  <div className="panel-heading">
-                    <div>
-                      <h2>Quick actions</h2>
-                      <p>Shortcuts for your daily work.</p>
-                    </div>
-                  </div>
-
-                  <button
-                    className="quick-action"
-                    onClick={() => navigateTo('menu')}
-                  >
-                    <span>＋</span>
-                    <div>
-                      <strong>Add menu item</strong>
-                      <small>Update your restaurant menu</small>
-                    </div>
-                    <b>→</b>
-                  </button>
-
-                  <button
-                    type="button"
-                    className="quick-action"
-                    onClick={() => navigateTo('tables')}
-                  >
-                    <span>▦</span>
-                    <div>
-                      <strong>Manage QR codes</strong>
-                      <small>Coming in the next development stage</small>
-                    </div>
-                    <b>→</b>
-                  </button>
-
-                  <button
-                    type="button"
-                    className="quick-action"
-                    onClick={() => navigateTo('analytics')}
-                  >
-                    <span>↗</span>
-                    <div>
-                      <strong>View reports</strong>
-                      <small>Live analytics not connected yet</small>
-                    </div>
-                    <b>→</b>
-                  </button>
-                </div>
-              </section>
-            </>
+            <Overview key={restaurant.id} restaurant={restaurant} navigateTo={navigateTo} />
           ) : activeView === 'menu' ? (
             <>
               <section className="welcome menu-welcome">
@@ -1707,6 +1602,10 @@ function DashboardApp() {
                 </div>
               </section>
             </>
+          ) : activeView === 'customers' ? (
+            <Customers key={restaurant.id} restaurant={restaurant} />
+          ) : activeView === 'analytics' ? (
+            <Analytics key={restaurant.id} restaurant={restaurant} />
           ) : activeView === 'tables' ? (
             <Tables restaurant={restaurant} />
           ) : (
@@ -1746,7 +1645,7 @@ function App() {
     return <CustomerMenu />
   }
 
-  return <DashboardApp />
+  return <DashboardApp billingOnly={window.location.pathname.replace(/\/$/, '') === '/billing'} />
 }
 
 export default App
